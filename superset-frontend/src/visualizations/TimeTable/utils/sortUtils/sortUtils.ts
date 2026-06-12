@@ -18,6 +18,20 @@
  */
 import type { ColumnConfig, Entry } from '../../types';
 import { calculateCellValue } from '../valueCalculations/valueCalculations';
+
+type ComparableValue = string | number | null | undefined;
+
+interface SortableCellProps {
+  valueField: string;
+  column: ColumnConfig;
+  reversedEntries?: Record<string, ComparableValue>[];
+  entries?: Record<string, ComparableValue>[];
+}
+
+interface SortableRow {
+  values?: Record<string, { props?: SortableCellProps }>;
+}
+
 /**
  * Simple numeric value comparison that handles null, undefined, and mixed types
  * @param a - First value to compare
@@ -26,8 +40,8 @@ import { calculateCellValue } from '../valueCalculations/valueCalculations';
  * @returns Numeric comparison result
  */
 function compareValues(
-  a: any,
-  b: any,
+  a: ComparableValue,
+  b: ComparableValue,
   nanTreatment: 'asSmallest' | 'asLargest' | 'alwaysLast' = 'asSmallest',
 ): number {
   const numA = typeof a === 'string' ? parseFloat(a) : a;
@@ -55,33 +69,15 @@ function compareValues(
  * this function, so we only return the raw comparison result.
  */
 export function sortNumberWithMixedTypes(
-  rowA: any,
-  rowB: any,
+  rowA: SortableRow,
+  rowB: SortableRow,
   columnId: string,
 ) {
   const cellA = rowA.values?.[columnId];
   const cellB = rowB.values?.[columnId];
 
-  // Both ValueCell and Sparkline cells pass React elements here.
-  // ValueCell uses { valueField, column, reversedEntries }
-  // Sparkline/SparklineCell uses { valueField, column, entries }
-  // Normalize to reversedEntries before delegating to calculateCellValue.
-  const propsA = cellA?.props as
-    | {
-        valueField: string;
-        column: ColumnConfig;
-        reversedEntries?: Entry[];
-        entries?: Entry[];
-      }
-    | undefined;
-  const propsB = cellB?.props as
-    | {
-        valueField: string;
-        column: ColumnConfig;
-        reversedEntries?: Entry[];
-        entries?: Entry[];
-      }
-    | undefined;
+  const propsA = cellA?.props;
+  const propsB = cellB?.props;
 
   const reversedEntriesA =
     propsA?.reversedEntries ?? propsA?.entries?.slice().reverse();
@@ -95,12 +91,12 @@ export function sortNumberWithMixedTypes(
   const { value: valueA } = calculateCellValue(
     propsA.valueField,
     propsA.column,
-    reversedEntriesA,
+    reversedEntriesA as Entry[],
   );
   const { value: valueB } = calculateCellValue(
     propsB.valueField,
     propsB.column,
-    reversedEntriesB,
+    reversedEntriesB as Entry[],
   );
 
   return compareValues(valueA, valueB, 'asSmallest');

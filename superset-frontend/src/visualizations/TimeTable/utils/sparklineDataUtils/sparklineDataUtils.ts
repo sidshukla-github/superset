@@ -37,8 +37,13 @@ export function transformTimeRatioData(
 
   for (let i = timeRatio; i < entries.length; i += 1) {
     const prevData = entries[i - timeRatio][valueField];
-    if (prevData && prevData !== 0) {
-      sparkData.push(entries[i][valueField] / prevData);
+    const currData = entries[i][valueField];
+    if (
+      typeof prevData === 'number' &&
+      prevData !== 0 &&
+      typeof currData === 'number'
+    ) {
+      sparkData.push(currData / prevData);
     } else {
       sparkData.push(null);
     }
@@ -54,7 +59,10 @@ export function transformRegularData(
   entries: Entry[],
   valueField: string,
 ): (number | null)[] {
-  return entries.map(d => d[valueField]);
+  return entries.map(d => {
+    const val = d[valueField];
+    return typeof val === 'number' ? val : null;
+  });
 }
 
 /**

@@ -47,7 +47,8 @@ export function calculateTimeValue(
   if (timeLag < 0) {
     const index = totalLag + timeLag;
     if (index >= 0 && index < totalLag) {
-      laggedValue = reversedEntries[index][valueField];
+      const rawVal = reversedEntries[index][valueField];
+      laggedValue = typeof rawVal === 'number' ? rawVal : null;
     }
   } else if (timeLag === 0) {
     laggedValue = recent;
@@ -99,8 +100,8 @@ export function calculateContribution(
   let total = 0;
 
   Object.keys(firstEntry).forEach(k => {
-    if (k !== 'time' && typeof firstEntry[k] === 'number')
-      total += firstEntry[k];
+    const val = firstEntry[k];
+    if (k !== 'time' && typeof val === 'number') total += val;
   });
 
   if (total === 0) return { value: null };
@@ -125,7 +126,7 @@ export function calculateAverage(
   for (let i = 0; i < sliceEnd && i < reversedEntries.length; i += 1) {
     const value = reversedEntries[i][valueField];
 
-    if (value !== undefined && value !== null) {
+    if (typeof value === 'number') {
       count += 1;
       sum += value;
     }
@@ -146,7 +147,8 @@ export function calculateCellValue(
 ): ValueCalculationResult {
   if (reversedEntries.length === 0) return { value: null };
 
-  const recent = reversedEntries[0][valueField];
+  const rawRecent = reversedEntries[0][valueField];
+  const recent = typeof rawRecent === 'number' ? rawRecent : null;
 
   if (column.colType === 'time')
     return calculateTimeValue(recent, valueField, reversedEntries, column);
@@ -157,5 +159,10 @@ export function calculateCellValue(
   if (column.colType === 'avg')
     return calculateAverage(valueField, reversedEntries, column);
 
-  return { value: recent };
+  if (recent !== null) return { value: recent };
+  if (typeof rawRecent === 'string') {
+    const parsed = parseFloat(rawRecent);
+    return { value: Number.isNaN(parsed) ? null : parsed };
+  }
+  return { value: null };
 }

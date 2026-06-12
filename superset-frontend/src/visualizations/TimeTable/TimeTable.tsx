@@ -78,7 +78,11 @@ const TimeTable = ({
     const { entries, reversedEntries } = processTimeTableData(data);
 
     return rows.map(row => {
-      const valueField = row.label || row.metric_name || '';
+      const metricName =
+        'metric_name' in row && typeof row.metric_name === 'string'
+          ? row.metric_name
+          : '';
+      const valueField = row.label || metricName;
       const cellValues = columnConfigs.reduce<Record<string, ReactNode>>(
         (acc, columnConfig) => {
           if (columnConfig.colType === 'spark') {
